@@ -149,40 +149,42 @@ export class HudScene extends BaseScene {
     const show = this.services.settings.shouldShowTouch(this.hasTouch);
     if (!show) return;
 
-    const y = DESIGN.height - 90;
+    const y = DESIGN.height - 100;
+    const r = 58;
+    // Use a directly-interactive Arc per button rather than a Container with a
+    // custom hit area — container hit-testing proved unreliable for touch, so
+    // taps were being missed entirely.
     const mk = (x: number, glyph: string, action: ActionName) => {
-      const btn = this.add.container(x, y).setDepth(20);
-      const g = this.add.graphics();
-      g.fillStyle(0x0d1420, 0.55);
-      g.fillCircle(0, 0, 52);
-      g.lineStyle(2, 0x2ec4b6, 0.5);
-      g.strokeCircle(0, 0, 52);
-      const t = this.add
-        .text(0, 0, glyph, {
+      const circle = this.add
+        .circle(x, y, r, 0x0d1420, 0.5)
+        .setStrokeStyle(3, 0x2ec4b6, 0.6)
+        .setDepth(20)
+        .setInteractive({ useHandCursor: true });
+      const label = this.add
+        .text(x, y, glyph, {
           fontFamily: FONT.family,
-          fontSize: '40px',
+          fontSize: '44px',
           color: '#e6f1ff',
         })
-        .setOrigin(0.5);
-      btn.add([g, t]);
-      btn.setSize(104, 104);
-      btn.setInteractive(
-        new Phaser.Geom.Circle(0, 0, 52),
-        Phaser.Geom.Circle.Contains,
-      );
-      btn.on('pointerdown', () => {
-        btn.setScale(0.9);
+        .setOrigin(0.5)
+        .setDepth(21);
+      const pressed = (down: boolean) => {
+        const s = down ? 0.9 : 1;
+        circle.setScale(s);
+        label.setScale(s);
+      };
+      circle.on('pointerdown', () => {
+        pressed(true);
         this.press(action);
       });
-      btn.on('pointerup', () => btn.setScale(1));
-      btn.on('pointerout', () => btn.setScale(1));
-      return btn;
+      circle.on('pointerup', () => pressed(false));
+      circle.on('pointerout', () => pressed(false));
     };
 
-    mk(90, '◀', 'left');
-    mk(210, '▶', 'right');
-    mk(DESIGN.width - 210, '▲', 'jump');
-    mk(DESIGN.width - 90, '▼', 'slide');
+    mk(96, '◀', 'left');
+    mk(232, '▶', 'right');
+    mk(DESIGN.width - 232, '▲', 'jump');
+    mk(DESIGN.width - 96, '▼', 'slide');
   }
 
   // ---- Power-up badges ----

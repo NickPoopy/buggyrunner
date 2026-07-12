@@ -123,7 +123,12 @@ export class GameScene extends BaseScene {
       this,
     );
 
-    this.inputMgr = new InputManager(this, (a) => this.handleAction(a));
+    // Disable tap-to-jump when the on-screen control pad is shown, so tapping a
+    // button doesn't also make the buggy jump.
+    const showTouch = this.services.settings.shouldShowTouch(this.hasTouch);
+    this.inputMgr = new InputManager(this, (a) => this.handleAction(a), {
+      tapToJump: !showTouch,
+    });
 
     // Run the HUD alongside gameplay.
     this.scene.launch(SceneKeys.Hud, { mode: this.mode });

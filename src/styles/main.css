@@ -26,17 +26,16 @@ body {
 #app {
   position: fixed;
   inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
+/*
+ * Full-window block that Phaser owns. It must NOT centre the canvas itself:
+ * Phaser's Scale.CENTER_BOTH already centres the canvas via margins, and a
+ * second (flexbox) centring here pushed the canvas off to one side.
+ */
 #game-root {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  position: absolute;
+  inset: 0;
 }
 
 #game-root canvas {

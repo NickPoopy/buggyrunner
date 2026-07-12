@@ -33,6 +33,14 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Canvas no longer off-centre.** The page centred the canvas twice (a flexbox
+  wrapper *and* Phaser's `CENTER_BOTH`), pushing the game to one side; the
+  wrapper now leaves centring to Phaser. This also made the full area of menu
+  buttons clickable again and stopped bottom controls being pushed off-screen.
+- **Mobile on-screen controls now work.** The control pad used Containers with a
+  custom circular hit area that silently failed touch hit-testing; each button
+  is now a directly-interactive shape. Tapping a control no longer also makes
+  the buggy jump (tap-to-jump is disabled while the on-screen pad is shown).
 - **Collisions and pickups now register.** Pooled entities had their physics
   body disabled on recycle and never re-enabled on respawn, so no overlaps
   fired. Bodies are now re-enabled on spawn.

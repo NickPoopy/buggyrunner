@@ -20,9 +20,20 @@ export class InputManager {
     action: ActionName;
   }> = [];
 
-  constructor(scene: Phaser.Scene, onAction: ActionCallback) {
+  /**
+   * When on-screen controls are shown we disable tap-to-jump, otherwise every
+   * tap on a control button would also make the buggy jump.
+   */
+  private tapToJump: boolean;
+
+  constructor(
+    scene: Phaser.Scene,
+    onAction: ActionCallback,
+    options: { tapToJump?: boolean } = {},
+  ) {
     this.scene = scene;
     this.onAction = onAction;
+    this.tapToJump = options.tapToJump ?? true;
     this.setupKeyboard();
     this.setupTouch();
   }
@@ -75,8 +86,9 @@ export class InputManager {
     const absY = Math.abs(dy);
 
     if (absX < this.swipeThreshold && absY < this.swipeThreshold) {
-      // Treat a quick tap as a jump so single-finger play is possible.
-      if (dt <= this.tapMaxDuration) this.dispatch('jump');
+      // Treat a quick tap as a jump so single-finger play is possible — unless
+      // on-screen controls are active (then a tap is meant for a button).
+      if (this.tapToJump && dt <= this.tapMaxDuration) this.dispatch('jump');
       return;
     }
 
