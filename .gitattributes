@@ -1,0 +1,7 @@
+# Normalise line endings to LF in the repository for cross-platform consistency.
+* text=auto eol=lf
+
+# Binary-ish files should not be normalised.
+*.png binary
+*.jpg binary
+*.ico binary
