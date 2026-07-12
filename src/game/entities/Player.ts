@@ -40,8 +40,12 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.shadow.setDepth(49);
 
     const body = this.body as Phaser.Physics.Arcade.Body;
+    // A compact hitbox sitting on the buggy itself, so a collision only
+    // registers on actual contact (entities are centre-anchored on the lane
+    // grid). Clearance for jump/slide is decided by state flags, not the body,
+    // so this only affects collision timing/feel.
     this.baseBodyW = this.width * Balance.player.hitboxScale;
-    this.baseBodyH = this.height * Balance.player.hitboxScale;
+    this.baseBodyH = 42;
     body.setSize(this.baseBodyW, this.baseBodyH);
     body.setOffset(
       (this.width - this.baseBodyW) / 2,

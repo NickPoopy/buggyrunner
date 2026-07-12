@@ -301,36 +301,60 @@ function drawPlayer(g: G): void {
 // ---------------------------------------------------------------------------
 // Obstacles
 // ---------------------------------------------------------------------------
-function drawDrum(g: G, o: ObstacleDef, w: number, h: number): void {
-  const wood = o.color;
-  const cy = h - 42;
-  const lx = w / 2 - 26;
-  const rx = w / 2 + 26;
-  // Wound-cable barrel between the flanges.
-  poly(
-    g,
-    [
-      [lx, cy - 26],
-      [rx, cy - 26],
-      [rx, cy + 26],
-      [lx, cy + 26],
-    ],
-    0x2b2d42,
-  );
-  g.fillStyle(shade(0x2b2d42, 1.7), 1);
-  for (let yy = cy - 22; yy < cy + 24; yy += 8) g.fillRect(lx, yy, rx - lx, 3);
-  // Left flange.
-  g.fillStyle(wood, 1);
-  g.fillEllipse(lx, cy, 30, 54);
-  g.fillStyle(shade(wood, 0.75), 1);
-  g.fillEllipse(lx, cy, 16, 32);
-  g.fillStyle(shade(wood, 1.25), 1);
-  g.fillCircle(lx, cy, 5);
-  // Right flange (lit).
-  g.fillStyle(shade(wood, 1.12), 1);
-  g.fillEllipse(rx, cy, 30, 54);
-  g.fillStyle(shade(wood, 0.85), 1);
-  g.fillEllipse(rx, cy, 16, 32);
+// A broadcast cable reel, viewed face-on: a chrome tubular frame with spokes,
+// wound with black coax and a bright red hub — modelled on a real cable drum.
+function drawDrum(g: G, _o: ObstacleDef, w: number, h: number): void {
+  const cx = w / 2;
+  const cy = h - 40;
+  const rx = 37;
+  const ry = 39;
+  const chrome = 0x9aa7b4;
+
+  // Far hoop for depth.
+  g.fillStyle(shade(chrome, 0.6), 1);
+  g.fillEllipse(cx + 7, cy - 6, rx * 2, ry * 2);
+  // Near chrome frame (two-tone facet).
+  g.fillStyle(chrome, 1);
+  g.fillEllipse(cx, cy, rx * 2, ry * 2);
+  g.fillStyle(shade(chrome, 0.78), 1);
+  g.fillEllipse(cx + 3, cy + 4, rx * 2 - 6, ry * 2 - 6);
+  g.fillStyle(shade(chrome, 1.25), 1);
+  g.fillEllipse(cx - 4, cy - 5, rx * 2 - 20, ry * 2 - 20);
+
+  // Wound black cable filling the drum.
+  g.fillStyle(0x15171d, 1);
+  g.fillEllipse(cx, cy, rx * 2 - 18, ry * 2 - 18);
+  g.lineStyle(2, 0x2c313b, 1);
+  for (let k = 1; k <= 5; k++) {
+    const s = k / 6;
+    g.strokeEllipse(cx, cy, (rx * 2 - 18) * s, (ry * 2 - 18) * s);
+  }
+
+  // Chrome spokes / frame struts.
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + 0.2;
+    const ox = Math.cos(a);
+    const oy = Math.sin(a);
+    poly(
+      g,
+      [
+        [cx - oy * 3, cy + ox * 3],
+        [cx + oy * 3, cy - ox * 3],
+        [cx + ox * (rx - 3), cy + oy * (ry - 3)],
+      ],
+      shade(chrome, 1.15),
+    );
+  }
+
+  // Red hub + crank knob.
+  g.fillStyle(0xb01620, 1);
+  g.fillCircle(cx, cy, 11);
+  g.fillStyle(0xff4d4d, 1);
+  g.fillCircle(cx - 2, cy - 2, 7);
+  g.fillStyle(0x6e0d13, 1);
+  g.fillCircle(cx, cy, 3);
+  g.fillStyle(0xd11f2a, 1);
+  g.fillCircle(cx + 14, cy - 6, 4);
 }
 
 function drawCase(g: G, o: ObstacleDef, w: number, h: number): void {
@@ -564,16 +588,15 @@ function drawObstacle(g: G, o: ObstacleDef): void {
   g.fillRoundedRect(6, 6, w - 12, h - 10, 14);
   OBSTACLE_PAINTERS[o.art](g, o, w, h);
 
-  // Clearance cue arrows.
+  // Clearance cue arrows (kept clear of the artwork).
   const c = CLEARANCE_COLOR[o.clearance];
   if (o.clearance === 'jump') {
-    arrow(g, w / 2, 40, 16, c, 'up');
-    arrow(g, w / 2, 18, 11, c, 'up');
+    arrow(g, w / 2, 16, 15, c, 'up');
   } else if (o.clearance === 'slide') {
-    arrow(g, w / 2, h - 30, 15, c, 'down');
+    arrow(g, w / 2, h - 26, 15, c, 'down');
   } else {
-    arrow(g, 15, h - 62, 13, c, 'left');
-    arrow(g, w - 15, h - 62, 13, c, 'right');
+    arrow(g, 14, h / 2, 13, c, 'left');
+    arrow(g, w - 14, h / 2, 13, c, 'right');
   }
   g.generateTexture(TextureKeys.obstacle(o.id), w, h);
 }

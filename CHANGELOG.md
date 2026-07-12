@@ -16,6 +16,13 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **Cable drum redrawn** as a proper broadcast cable reel — chrome tubular
+  frame with spokes, wound black coax and a bright red hub — standing upright.
+- **Grid alignment & upright items.** All world items are now centre-anchored on
+  the lane grid and never rotate (collectables no longer spin), so spawned rows
+  read as a clean grid.
+- Tightened the player and entity hitboxes (compact, centre-anchored) so
+  collisions register on real contact now that items are centre-aligned.
 - **Broadcast-themed art pass.** Collectables are now recognisable low-poly gear
   — BNC / Cat-5 / XLR barrels, cable coils (fibre, SDI) and modules (SFP, camera
   battery, beltpack). Obstacles are now clear archetypes: **cable drums** and

@@ -20,7 +20,6 @@ export class RunnerEntity extends Phaser.Physics.Arcade.Sprite {
   payload!: EntityData;
   lane = 1;
   collected = false;
-  private spin = 0;
 
   constructor(scene: Phaser.Scene) {
     super(scene, 0, 0, '');
@@ -45,13 +44,17 @@ export class RunnerEntity extends Phaser.Physics.Arcade.Sprite {
     this.setActive(true).setVisible(true);
     this.setScale(1);
     this.setAlpha(1);
-    this.setOrigin(0.5, payload.kind === 'obstacle' ? 1 : 0.5);
+    this.setRotation(0);
+    // Everything is centre-anchored and upright so a spawned row reads as a
+    // clean grid, regardless of item type.
+    this.setOrigin(0.5, 0.5);
     this.setDepth(payload.kind === 'obstacle' ? 40 : 45);
-    this.spin = payload.kind === 'collectable' ? 0.03 : 0;
 
     const body = this.body as Phaser.Physics.Arcade.Body;
     body.reset(x, y);
-    body.setSize(this.width * 0.7, this.height * 0.7);
+    // Compact, centre-anchored hitbox so collisions register near visual
+    // contact rather than while the item is still well above the buggy.
+    body.setSize(this.width * 0.6, 42);
     // Re-enable the body: recycle() disables it, and reset() alone does not
     // guarantee re-enabling across Phaser versions. Without this, overlaps
     // (collisions AND pickups) silently stop firing after the first recycle.
@@ -61,7 +64,6 @@ export class RunnerEntity extends Phaser.Physics.Arcade.Sprite {
   /** Scroll downwards (towards the camera/player). */
   tick(pixels: number): void {
     this.y += pixels;
-    if (this.spin) this.rotation += this.spin;
   }
 
   recycle(): void {
