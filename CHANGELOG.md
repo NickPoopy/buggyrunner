@@ -6,6 +6,29 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Collisions and pickups now register.** Pooled entities had their physics
+  body disabled on recycle and never re-enabled on respawn, so no overlaps
+  fired. Bodies are now re-enabled on spawn.
+- **Countdown could stall the run.** The start countdown and the game-over
+  transition are now driven by the update loop instead of scene-clock timers,
+  so a run can never get stuck before it begins.
+- Pickup particle bursts self-clean on completion (no timer dependency).
+
+### Changed
+
+- **Obstacle clarity:** obstacles now use a single, consistent visual language —
+  amber + up-arrows = jump over, cyan + down-arrows = slide under, red +
+  side-arrows = change lane — with a dark contrast backing so they read against
+  the tunnel floor.
+- **Richer, calmer environment:** new layered `TunnelBackground` (concrete floor
+  with cable trays and lane markings, cabled walls with patch panels and LED
+  strips, sweeping ceiling light pools, drifting dust, fog and a vignette), with
+  intensity dialled back so gameplay reads clearly.
+- A per-frame delta cap prevents entities tunnelling through the player after a
+  stall/GC pause.
+
 ### Planned
 
 - Real audio stems and richer dynamic music layers

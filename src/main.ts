@@ -16,6 +16,9 @@ function boot(): void {
   const services = new Services();
   game.registry.set(Services.REGISTRY_KEY, services);
 
+  // Expose the game instance for debugging and automated smoke tests.
+  (window as unknown as { BuggyRunner?: Phaser.Game }).BuggyRunner = game;
+
   // Unlock audio on the first user gesture (browser autoplay policy).
   const unlock = () => services.audio.unlock();
   window.addEventListener('pointerdown', unlock, { once: true });

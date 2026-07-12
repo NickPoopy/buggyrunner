@@ -27,6 +27,75 @@ function rr(
   g.fillRoundedRect(x, y, w, h, r);
 }
 
+type ArrowDir = 'up' | 'down' | 'left' | 'right';
+
+/** Draw a bold directional arrow — the core of the clearance language. */
+function arrow(
+  g: Phaser.GameObjects.Graphics,
+  cx: number,
+  cy: number,
+  size: number,
+  color: number,
+  dir: ArrowDir,
+): void {
+  g.fillStyle(color, 1);
+  const s = size;
+  if (dir === 'up') {
+    g.fillTriangle(
+      cx - s,
+      cy + s * 0.35,
+      cx + s,
+      cy + s * 0.35,
+      cx,
+      cy - s * 0.8,
+    );
+    g.fillRect(cx - s * 0.3, cy + s * 0.2, s * 0.6, s * 0.75);
+  } else if (dir === 'down') {
+    g.fillTriangle(
+      cx - s,
+      cy - s * 0.35,
+      cx + s,
+      cy - s * 0.35,
+      cx,
+      cy + s * 0.8,
+    );
+    g.fillRect(cx - s * 0.3, cy - s * 0.95, s * 0.6, s * 0.75);
+  } else if (dir === 'left') {
+    g.fillTriangle(
+      cx + s * 0.35,
+      cy - s,
+      cx + s * 0.35,
+      cy + s,
+      cx - s * 0.8,
+      cy,
+    );
+  } else {
+    g.fillTriangle(
+      cx - s * 0.35,
+      cy - s,
+      cx - s * 0.35,
+      cy + s,
+      cx + s * 0.8,
+      cy,
+    );
+  }
+}
+
+/** Horizontal hazard banding to read as caution tape. */
+function hazardStripes(
+  g: Phaser.GameObjects.Graphics,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  color: number,
+): void {
+  g.fillStyle(color, 0.85);
+  for (let i = 0; i * 12 < h - 4; i += 2) {
+    g.fillRect(x, y + i * 12, w, 6);
+  }
+}
+
 export function generateTextures(scene: Phaser.Scene): void {
   const g = scene.add.graphics();
 
@@ -67,27 +136,53 @@ export function generateTextures(scene: Phaser.Scene): void {
   g.fillCircle(4, 4, 4);
   g.generateTexture(TextureKeys.spark, 8, 8);
 
-  // ---- Obstacles: distinct silhouettes so clearance is readable ----
+  // ---- Obstacles ----
+  // A single, consistent clearance language so the required action is obvious:
+  //   amber + UP arrows   = JUMP over (low hurdle on the ground)
+  //   cyan  + DOWN arrows = SLIDE under (overhead beam, gap beneath)
+  //   red   + SIDE arrows = SWITCH lane (full-lane barrier, go around)
+  const clearanceColor: Record<string, number> = {
+    jump: 0xffb703,
+    slide: 0x4cc9f0,
+    switch: 0xff4d6d,
+  };
   for (const o of Obstacles) {
     g.clear();
-    const w = 96;
-    const h = o.clearance === 'slide' ? 96 : 84;
-    g.fillStyle(o.color, 1);
+    const w = 108;
+    const h = 104;
+    const main = clearanceColor[o.clearance];
+
+    // Dark contrast backing so obstacles pop against the detailed floor.
+    g.fillStyle(0x05070c, 0.6);
+    rr(g, 5, 4, w - 10, h - 8, 12);
+
     if (o.clearance === 'jump') {
-      rr(g, 8, h - 46, w - 16, 40, 8); // low block to hop over
-      g.fillStyle(o.accent, 1);
-      rr(g, 8, h - 46, w - 16, 8, 8);
+      g.fillStyle(0x11151c, 1);
+      rr(g, 12, h - 44, w - 24, 36, 8);
+      g.fillStyle(main, 1);
+      rr(g, 15, h - 41, w - 30, 28, 6);
+      hazardStripes(g, 15, h - 41, w - 30, 28, o.accent);
+      arrow(g, w / 2, h - 60, 18, 0xffffff, 'up');
+      arrow(g, w / 2, h - 88, 13, 0xffffff, 'up');
     } else if (o.clearance === 'slide') {
-      rr(g, 8, 6, w - 16, 26, 8); // overhead beam to slide under
-      g.fillStyle(o.accent, 1);
-      rr(g, 8, 24, w - 16, 6, 4);
-      g.fillStyle(o.color, 1);
-      rr(g, 18, 32, 10, h - 40, 4);
-      rr(g, w - 28, 32, 10, h - 40, 4);
+      g.fillStyle(0x2a3340, 1);
+      rr(g, 20, 30, 8, h - 40, 3);
+      rr(g, w - 28, 30, 8, h - 40, 3);
+      g.fillStyle(0x11151c, 1);
+      rr(g, 12, 4, w - 24, 34, 8);
+      g.fillStyle(main, 1);
+      rr(g, 15, 7, w - 30, 26, 6);
+      hazardStripes(g, 15, 7, w - 30, 26, o.accent);
+      arrow(g, w / 2, 54, 18, 0xffffff, 'down');
+      arrow(g, w / 2, 82, 13, 0xffffff, 'down');
     } else {
-      rr(g, 10, 8, w - 20, h - 14, 10); // full column, must switch lanes
-      g.fillStyle(o.accent, 1);
-      for (let i = 0; i < 4; i++) rr(g, 18, 16 + i * 16, w - 36, 6, 3);
+      g.fillStyle(0x11151c, 1);
+      rr(g, 12, 8, w - 24, h - 18, 10);
+      g.fillStyle(main, 1);
+      rr(g, 15, 11, w - 30, h - 24, 8);
+      hazardStripes(g, 15, 11, w - 30, h - 24, 0xffffff);
+      arrow(g, 20, h / 2, 15, 0xffffff, 'left');
+      arrow(g, w - 20, h / 2, 15, 0xffffff, 'right');
     }
     g.generateTexture(TextureKeys.obstacle(o.id), w, h);
   }

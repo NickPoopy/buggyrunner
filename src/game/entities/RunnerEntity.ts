@@ -50,8 +50,12 @@ export class RunnerEntity extends Phaser.Physics.Arcade.Sprite {
     this.spin = payload.kind === 'collectable' ? 0.03 : 0;
 
     const body = this.body as Phaser.Physics.Arcade.Body;
-    body.setSize(this.width * 0.7, this.height * 0.7);
     body.reset(x, y);
+    body.setSize(this.width * 0.7, this.height * 0.7);
+    // Re-enable the body: recycle() disables it, and reset() alone does not
+    // guarantee re-enabling across Phaser versions. Without this, overlaps
+    // (collisions AND pickups) silently stop firing after the first recycle.
+    body.enable = true;
   }
 
   /** Scroll downwards (towards the camera/player). */

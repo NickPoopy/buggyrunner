@@ -12,6 +12,7 @@ import { Spawner } from '@/systems/Spawner';
 import { Rng } from '@/systems/Rng';
 import { evaluateAchievements } from '@/systems/Achievements';
 import { Player } from '@/game/entities/Player';
+import { TunnelBackground } from '@/game/TunnelBackground';
 import { RunnerEntity } from '@/game/entities/RunnerEntity';
 import type { EntityData } from '@/game/entities/RunnerEntity';
 import type { ActionName, GameMode, RunStats } from '@/core/types';
@@ -38,10 +39,17 @@ export class GameScene extends BaseScene {
   private distanceSinceSpawn = 0;
   private themeIndex = 0;
 
-  // Background layers.
-  private floor!: Phaser.GameObjects.TileSprite;
-  private wallL!: Phaser.GameObjects.TileSprite;
-  private wallR!: Phaser.GameObjects.TileSprite;
+  // Update-driven timers (not the scene Clock, so they can never stall the run).
+  private countdownMs = 0;
+  private countdownIndex = -1;
+  private countdownText?: Phaser.GameObjects.Text;
+  private overMs = 0;
+  private transitioned = false;
+  private readonly countdownLabels = ['3', '2', '1', 'GO'];
+  private readonly countdownStep = 600;
+
+  // Environment.
+  private bg!: TunnelBackground;
 
   // Run stats accumulators.
   private stats: RunStats = this.freshStats();
@@ -66,6 +74,10 @@ export class GameScene extends BaseScene {
     this.distanceMetres = 0;
     this.distanceSinceSpawn = 0;
     this.themeIndex = 0;
+    this.countdownMs = this.countdownLabels.length * this.countdownStep;
+    this.countdownIndex = -1;
+    this.overMs = 0;
+    this.transitioned = false;
     this.stats = this.freshStats();
     this.humourTimer = 0;
   }
@@ -84,8 +96,11 @@ export class GameScene extends BaseScene {
   }
 
   create(): void {
-    this.ensureBackgroundTextures();
-    this.buildBackground();
+    this.bg = new TunnelBackground(
+      this,
+      this.services.settings.get().reducedMotion,
+    );
+    this.bg.create();
 
     this.player = new Player(this, this.centreX, this.groundY);
 
@@ -117,17 +132,8 @@ export class GameScene extends BaseScene {
     this.services.audio.startAmbient();
 
     this.applyTheme(0, true);
-    this.startCountdown();
 
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.cleanup());
-    // Resume from pause.
-    this.services.bus.on('game:resume', this.onResume);
-  }
-
-  // ---- Countdown ----
-  private startCountdown(): void {
-    const labels = ['3', '2', '1', 'GO'];
-    const text = this.add
+    this.countdownText = this.add
       .text(this.centreX, this.groundY - 220, '', {
         fontFamily: 'Consolas, monospace',
         fontSize: '120px',
@@ -137,26 +143,42 @@ export class GameScene extends BaseScene {
       .setOrigin(0.5)
       .setDepth(200);
 
-    let i = 0;
-    const tick = () => {
-      if (i >= labels.length) {
-        text.destroy();
-        this.runState = 'running';
-        return;
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.cleanup());
+    // Resume from pause.
+    this.services.bus.on('game:resume', this.onResume);
+  }
+
+  // ---- Countdown (driven by the update loop, never the scene Clock) ----
+  private tickCountdown(delta: number): void {
+    this.countdownMs -= delta;
+    const index = Math.min(
+      this.countdownLabels.length - 1,
+      Math.floor(
+        (this.countdownLabels.length * this.countdownStep - this.countdownMs) /
+          this.countdownStep,
+      ),
+    );
+    if (index !== this.countdownIndex) {
+      this.countdownIndex = index;
+      const label = this.countdownLabels[index];
+      this.countdownText?.setText(label).setScale(1.6);
+      if (this.countdownText) {
+        this.tweens.add({
+          targets: this.countdownText,
+          scale: 1,
+          duration: 320,
+          ease: 'Back.out',
+        });
       }
-      text.setText(labels[i]);
-      text.setScale(1.6);
-      this.tweens.add({
-        targets: text,
-        scale: 1,
-        duration: 320,
-        ease: 'Back.out',
-      });
-      this.services.audio.play(i === labels.length - 1 ? 'go' : 'countdown');
-      i++;
-      this.time.delayedCall(600, tick);
-    };
-    tick();
+      this.services.audio.play(
+        index === this.countdownLabels.length - 1 ? 'go' : 'countdown',
+      );
+    }
+    if (this.countdownMs <= 0) {
+      this.countdownText?.destroy();
+      this.countdownText = undefined;
+      this.runState = 'running';
+    }
   }
 
   /** Public entry for on-screen (HUD) control buttons. */
@@ -213,20 +235,34 @@ export class GameScene extends BaseScene {
 
   // ---- Main loop ----
   update(_time: number, delta: number): void {
+    // Cap delta so a stalled tab/GC pause can't teleport entities through the
+    // player (which would skip collisions).
+    const dt = Math.min(delta, 50);
     this.inputMgr.update();
-    if (this.runState === 'over') return;
+
+    if (this.runState === 'over') {
+      this.overMs -= dt;
+      if (this.overMs <= 0 && !this.transitioned) {
+        this.transitioned = true;
+        this.goToGameOver();
+      }
+      return;
+    }
 
     const timeScale = this.powerUps.isActive('slowmo')
       ? Balance.speed.slowmoMultiplier
       : 1;
 
-    this.player.tick(delta, 1);
-    this.updatePowerUps(delta);
+    this.player.tick(dt, 1);
+    this.updatePowerUps(dt);
 
-    if (this.runState !== 'running') return;
+    if (this.runState === 'countdown') {
+      this.tickCountdown(dt);
+      return;
+    }
 
-    this.elapsed += delta;
-    this.scoreSystem.update(delta);
+    this.elapsed += dt;
+    this.scoreSystem.update(dt);
 
     // World speed with power-up modifiers.
     let speed = Difficulty.speed(this.elapsed / 1000);
@@ -234,16 +270,16 @@ export class GameScene extends BaseScene {
     speed *= timeScale;
     this.stats.topSpeed = Math.max(this.stats.topSpeed, speed);
 
-    const pixels = (speed * delta) / 1000;
+    const pixels = (speed * dt) / 1000;
     const metres = pixels / Balance.metres.pixelsPerMetre;
     this.distanceMetres += metres;
     this.distanceSinceSpawn += metres;
     this.scoreSystem.addDistance(metres);
 
-    this.scrollBackground(pixels);
-    this.updateEntities(pixels);
+    this.bg.scroll(pixels);
     this.maybeSpawn();
-    this.updateThemeAndHumour(delta);
+    this.updateEntities(pixels);
+    this.updateThemeAndHumour(dt);
     this.emitHudState();
   }
 
@@ -409,68 +445,6 @@ export class GameScene extends BaseScene {
   }
 
   // ---- Presentation ----
-  private ensureBackgroundTextures(): void {
-    if (!this.textures.exists('bg-floor')) {
-      const g = this.make.graphics({ x: 0, y: 0 }, false);
-      g.fillStyle(0x10151f, 1);
-      g.fillRect(0, 0, 256, 256);
-      g.lineStyle(3, 0x2a3546, 1);
-      g.strokeRect(0, 0, 256, 256);
-      g.lineStyle(2, 0x1c2634, 1);
-      for (let i = 1; i < 4; i++) {
-        g.lineBetween(0, i * 64, 256, i * 64);
-      }
-      g.generateTexture('bg-floor', 256, 256);
-      g.destroy();
-    }
-    if (!this.textures.exists('bg-wall')) {
-      const g = this.make.graphics({ x: 0, y: 0 }, false);
-      g.fillStyle(0x161d29, 1);
-      g.fillRect(0, 0, 128, 256);
-      g.fillStyle(0x0d3b66, 0.5);
-      for (let i = 0; i < 4; i++) g.fillRect(20, 20 + i * 64, 88, 8);
-      g.fillStyle(0x2ec4b6, 0.5);
-      g.fillCircle(64, 128, 6);
-      g.generateTexture('bg-wall', 128, 256);
-      g.destroy();
-    }
-  }
-
-  private buildBackground(): void {
-    const { width, height } = DESIGN;
-    const laneWidth = Balance.lanes.spacing * Balance.lanes.count;
-    const floorX = this.centreX;
-
-    this.floor = this.add
-      .tileSprite(floorX, height / 2, laneWidth + 40, height, 'bg-floor')
-      .setDepth(1);
-    this.wallL = this.add
-      .tileSprite(
-        (width - laneWidth) / 2 - 40,
-        height / 2,
-        120,
-        height,
-        'bg-wall',
-      )
-      .setDepth(2);
-    this.wallR = this.add
-      .tileSprite(
-        (width + laneWidth) / 2 + 40,
-        height / 2,
-        120,
-        height,
-        'bg-wall',
-      )
-      .setDepth(2)
-      .setFlipX(true);
-  }
-
-  private scrollBackground(pixels: number): void {
-    this.floor.tilePositionY -= pixels;
-    this.wallL.tilePositionY -= pixels * 0.9;
-    this.wallR.tilePositionY -= pixels * 0.9;
-  }
-
   private updateThemeAndHumour(delta: number): void {
     // Advance theme by distance.
     let next = this.themeIndex;
@@ -496,17 +470,8 @@ export class GameScene extends BaseScene {
     this.themeIndex = index;
     const theme = Themes[index];
     this.services.bus.emit('theme:changed', { id: theme.id, name: theme.name });
-    const tintFloor = theme.floor;
-    const tintWall = theme.wall;
-    if (immediate) {
-      this.floor.setTint(tintFloor);
-      this.wallL.setTint(tintWall);
-      this.wallR.setTint(tintWall);
-      this.cameras.main.setBackgroundColor(theme.wall);
-    } else {
-      this.floor.setTint(tintFloor);
-      this.wallL.setTint(tintWall);
-      this.wallR.setTint(tintWall);
+    this.bg.setTheme(theme, this);
+    if (!immediate) {
       this.cameras.main.flash(300, ...this.rgb(theme.light), false);
     }
   }
@@ -533,8 +498,10 @@ export class GameScene extends BaseScene {
       blendMode: Phaser.BlendModes.ADD,
       emitting: false,
     });
+    emitter.setDepth(47);
     emitter.explode(8);
-    this.time.delayedCall(360, () => emitter.destroy());
+    // Self-clean once all particles have died (no dependency on the scene Clock).
+    emitter.on('complete', () => emitter.destroy());
   }
 
   private emitHudState(): void {
@@ -552,15 +519,22 @@ export class GameScene extends BaseScene {
   }
 
   // ---- End of run ----
+  private newHighScore = false;
+
   private endRun(): void {
     this.runState = 'over';
+    this.overMs = 500;
+    this.transitioned = false;
     this.services.audio.stopAmbient();
 
     this.stats.score = this.scoreSystem.score;
     this.stats.distance = this.scoreSystem.distanceMetres;
     this.stats.durationMs = this.elapsed;
 
-    const { newHighScore } = this.services.save.recordRun(this.stats);
+    this.newHighScore = this.services.save.recordRun(this.stats).newHighScore;
+    if (this.mode.id === 'daily' && this.mode.seed !== undefined) {
+      this.services.save.recordDaily(this.mode.label, this.stats.score);
+    }
     const fresh = evaluateAchievements(
       this.stats,
       this.services.save.get().profile,
@@ -573,25 +547,24 @@ export class GameScene extends BaseScene {
         this.services.audio.play('achievement');
       }
     }
-    if (this.mode.id === 'daily' && this.mode.seed !== undefined) {
-      // Daily best keyed by seed date handled by caller via MenuScene.
-    }
 
     this.services.bus.emit('run:over', this.stats);
-
     this.cameras.main.shake(260, 0.012);
-    this.time.delayedCall(500, () => {
-      this.scene.stop(SceneKeys.Hud);
-      this.scene.start(SceneKeys.GameOver, {
-        stats: this.stats,
-        newHighScore,
-        mode: this.mode,
-      });
+  }
+
+  /** Called by the update loop once the post-death pause has elapsed. */
+  private goToGameOver(): void {
+    this.scene.stop(SceneKeys.Hud);
+    this.scene.start(SceneKeys.GameOver, {
+      stats: this.stats,
+      newHighScore: this.newHighScore,
+      mode: this.mode,
     });
   }
 
   private cleanup(): void {
     this.inputMgr?.destroy();
+    this.bg?.destroy();
     this.services.bus.off('game:resume', this.onResume);
     this.services.audio.stopAmbient();
   }
