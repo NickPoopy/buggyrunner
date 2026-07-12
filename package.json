@@ -6,10 +6,10 @@
   "type": "module",
   "license": "MIT",
   "author": "BuggyRunner Studio",
-  "homepage": "https://github.com/OWNER/buggyrunner",
+  "homepage": "https://github.com/NickPoopy/buggyrunner",
   "repository": {
     "type": "git",
-    "url": "https://github.com/OWNER/buggyrunner.git"
+    "url": "https://github.com/NickPoopy/buggyrunner.git"
   },
   "engines": {
     "node": ">=20"

@@ -66,5 +66,5 @@ The first playable release: a complete vertical slice of BuggyRunner.
 - **CI/CD** — GitHub Actions quality gate and automated GitHub Pages deployment.
 - **Documentation** — GDD, TDD, architecture, guides, ADRs and more.
 
-[Unreleased]: https://github.com/OWNER/buggyrunner/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/OWNER/buggyrunner/releases/tag/v0.1.0
+[Unreleased]: https://github.com/NickPoopy/buggyrunner/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/NickPoopy/buggyrunner/releases/tag/v0.1.0

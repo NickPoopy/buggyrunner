@@ -8,8 +8,8 @@ Race a rigger's buggy through the underground broadcast infrastructure, dodging
 flight cases and forklifts while collecting fibre reels, SFP modules and camera
 batteries — before play begins on Centre Court.
 
-[![CI](https://github.com/OWNER/buggyrunner/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/buggyrunner/actions/workflows/ci.yml)
-[![Deploy](https://github.com/OWNER/buggyrunner/actions/workflows/deploy.yml/badge.svg)](https://github.com/OWNER/buggyrunner/actions/workflows/deploy.yml)
+[![CI](https://github.com/NickPoopy/buggyrunner/actions/workflows/ci.yml/badge.svg)](https://github.com/NickPoopy/buggyrunner/actions/workflows/ci.yml)
+[![Deploy](https://github.com/NickPoopy/buggyrunner/actions/workflows/deploy.yml/badge.svg)](https://github.com/NickPoopy/buggyrunner/actions/workflows/deploy.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2ec4b6.svg)](LICENSE)
 
 </div>
@@ -18,10 +18,9 @@ batteries — before play begins on Centre Court.
 
 ## ▶️ Play
 
-- **Live (GitHub Pages):** `https://OWNER.github.io/buggyrunner/`
+- **Live (GitHub Pages):** `https://NickPoopy.github.io/buggyrunner/`
+  (available once Pages is enabled — see below)
 - **Locally:** `npm install && npm run dev`
-
-> Replace `OWNER` with your GitHub username/org once the repo is published.
 
 ## ✨ Features
 
