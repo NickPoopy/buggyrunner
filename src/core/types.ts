@@ -12,11 +12,19 @@ export type EntityKind = 'obstacle' | 'collectable' | 'powerup';
 
 export type ObstacleClearance = 'jump' | 'slide' | 'switch';
 
+/** Low-poly art archetype used to render an obstacle. */
+export type ObstacleArt = 'drum' | 'case' | 'desk' | 'marshal' | 'rack';
+
+/** Low-poly art archetype used to render a collectable. */
+export type CollectableArt = 'barrel' | 'coil' | 'module';
+
 export interface ObstacleDef {
   id: string;
   label: string;
   /** How the player can avoid this hazard. */
   clearance: ObstacleClearance;
+  /** Which low-poly sprite to draw for this obstacle. */
+  art: ObstacleArt;
   /** Relative spawn weight; higher = more common. */
   weight: number;
   /** Difficulty tier at which this obstacle starts appearing. */
@@ -28,6 +36,8 @@ export interface ObstacleDef {
 export interface CollectableDef {
   id: string;
   label: string;
+  /** Which low-poly sprite to draw for this collectable. */
+  art: CollectableArt;
   score: number;
   weight: number;
   color: number;

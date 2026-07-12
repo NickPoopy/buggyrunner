@@ -6,6 +6,24 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **Safe Sam rides the buggy** — the player sprite is now a low-poly Safe Sam
+  (white hard hat with the NEP colour-wheel, safety glasses, big grin, hi-vis
+  vest) at the wheel.
+- A reusable low-poly art toolkit (`core/art/LowPoly.ts`) for flat-shaded,
+  faceted procedural sprites.
+
+### Changed
+
+- **Broadcast-themed art pass.** Collectables are now recognisable low-poly gear
+  — BNC / Cat-5 / XLR barrels, cable coils (fibre, SDI) and modules (SFP, camera
+  battery, beltpack). Obstacles are now clear archetypes: **cable drums** and
+  **flight cases** to jump, **desks** to slide under, and angry **Fire Marshals**
+  (plus **patch racks**) to dodge by changing lane — each still carrying its
+  clearance colour + arrow cue.
+- Content is now driven by an `art` archetype field per obstacle/collectable.
+
 ### Fixed
 
 - **Collisions and pickups now register.** Pooled entities had their physics
